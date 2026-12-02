@@ -22,3 +22,7 @@ delivery PR. File presence alone does not prove `pull_request_target` coverage;
 the effective GitHub event policy may limit that event, and scheduled catch-up is
 retained. Central scans cover public repositories; private source is not routed
 through public artifacts.
+
+The caller pins central candidate `1e01de06358cad7b2216604b4e2607fb87d00cc3`.
+Central PR #270 must pass qualification and be accepted before this consumer is
+merged. Consumer CI and an actual receiving detector run are distinct evidence.
