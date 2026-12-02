@@ -23,6 +23,6 @@ the effective GitHub event policy may limit that event, and scheduled catch-up i
 retained. Central scans cover public repositories; private source is not routed
 through public artifacts.
 
-The caller pins central candidate `715a49c4ef8635ec35ea5c8e7fd581e4fad8f3a5`.
+The caller pins central candidate `aeacff32cb94f989d5bd8a6b71ae4721b1fbaac1`.
 Central PR #270 must pass qualification and be accepted before this consumer is
 merged. Consumer CI and an actual receiving detector run are distinct evidence.
