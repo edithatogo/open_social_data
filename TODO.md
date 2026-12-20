@@ -26,6 +26,9 @@ This file tracks specific, actionable tasks for the Open Social Datasets project
 
 ### Initial Dataset Population
 *   **Stats NZ Datasets:**
+    *   [X] Implement the Stats NZ Meshblock 2026 archive contract and hosted publication workflow.
+    *   [X] Complete the full GitHub Actions capture, verify the Hugging Face revisions, and record downstream RIOPA evidence.
+    *   [X] Archive the exact Stats NZ subnational population estimates at 30 June 2025 provisional workbook through GitHub Actions and verify its Hugging Face receipt.
     *   [X] Identify and prioritize 2-3 key datasets from Statistics New Zealand (Stats NZ).
     *   [X] Add Population Estimates dataset pack with README, data dictionary, accessible guide, ADE fetch wrapper, and session log.
     *   [X] Add Consumers Price Index dataset pack with README, data dictionary, accessible guide, ADE fetch wrapper, and session log.
@@ -104,6 +107,8 @@ This file tracks specific, actionable tasks for the Open Social Datasets project
     *   [X] Further AIHW MyHospitals measure categories recorded as future optional dataset expansion in `docs/external_future_followups.md`.
 
 ### Documentation Refinement
+*   [X] Add `CITATION.cff` with repository citation metadata.
+*   [X] Restore the dataset refresh issue form with valid YAML quoting.
 *   [X] Flesh out `CONTRIBUTING.MD` with detailed guidelines.
 *   [X] Develop `CODE_OF_CONDUCT.MD`.
 
@@ -123,8 +128,8 @@ This file tracks specific, actionable tasks for the Open Social Datasets project
 *This TODO list will be updated regularly. Check the `ROADMAP.md` for broader project phases.*
 
 *   [X] Complete Track 12: SOTA project hardening and documentation platform.
-    *   [ ] Add Renovate dependency automation.
-    *   [ ] Add Astro 7/Starlight documentation.
-    *   [ ] Review optional Rust crate features and CLI reference generation.
-    *   [ ] Add CI/security/coverage/release hardening.
-    *   [ ] Add parser fixture, regression, benchmark, and fuzz/property coverage.
+    *   [X] Add Renovate dependency automation.
+    *   [X] Add Astro/Starlight documentation.
+    *   [X] Review optional Rust crate features and CLI reference generation.
+    *   [X] Add CI/security/coverage/release hardening.
+    *   [X] Add parser fixture, regression, benchmark, and fuzz/property coverage.

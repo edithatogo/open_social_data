@@ -5,7 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
+
+### Fixed
+- Corrected YAML quoting so the dataset refresh issue form can load in GitHub.
+
 ### Added
+- Added `CITATION.cff` with citation metadata for the repository.
+- Completed Conductor Track 12 review and closeout with local GNU Rust and
+  Astro/Starlight validation evidence, plus hosted CI confirmation for nextest,
+  security, license/policy, coverage, and release guardrails.
+- Added a fail-closed exact-file archive route for the Stats NZ *Subnational
+  population estimates: At 30 June 2025 (provisional)* workbook, including
+  frozen SHA-256/size checks, XLSX structure and edition validation, GitHub
+  Actions routing, public archive documentation and Conductor Track 16.
+- Published the exact 97,990-byte population workbook through GitHub Actions run
+  `30751233863`, verified packet revision
+  `4f94d300c0bea6b64972b4b67044990f7e591716` and bound it to receipt revision
+  `bbe8136e4cac6052b7fb4ed5ac054822487d7aad` by hosted readback.
+- Added a fail-closed Stats NZ Meshblock 2026 ArcGIS archive packet builder,
+  hermetic contract tests, and a manually dispatched GitHub Actions workflow
+  that publishes checksummed packets and hosted receipts to the RIOPA public
+  data archive on Hugging Face.
+- Captured all 57,575 Meshblock 2026 features with stable pre/post inventories,
+  published the immutable packet and GitHub-bound receipt at revisions
+  `3f2dc0a4d95a4fcb495551098d58fc5bce9c9202` and
+  `34c093646f884d7b57447231d6605e83739bb302`, and verified the manifest plus
+  boundary-page digests by hosted readback.
+- Qualified the complete Meshblock packet through a three-member agent panel,
+  applied redirect and publication-secret hardening, and archived Conductor
+  Track 15 with no unresolved Critical or High findings.
 - **Rust data engine swarm slice:**
     - Added ABS and Stats NZ provider modules with provider metadata, endpoint URL builders, async HTTP status handling, and row-level dataset parsing.
     - Added a provider registry for loading active providers from the CLI and library code.
