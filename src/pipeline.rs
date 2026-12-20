@@ -4,9 +4,9 @@
 //! from raw data, [`validate_schema`] for runtime schema checks, and
 //! [`write_parquet_atomic`] for crash-safe Parquet file writes.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use polars::prelude::*;
 
@@ -34,6 +34,7 @@ impl RawRecord {
 pub struct RecordBatchBuilder {
     records: Vec<RawRecord>,
     schema_keys: Vec<String>,
+    schema_keys_set: HashSet<String>,
 }
 
 impl RecordBatchBuilder {
@@ -41,6 +42,7 @@ impl RecordBatchBuilder {
         Self {
             records: Vec::new(),
             schema_keys: Vec::new(),
+            schema_keys_set: HashSet::new(),
         }
     }
 
@@ -48,7 +50,8 @@ impl RecordBatchBuilder {
         let mut keys = record.fields.keys().collect::<Vec<_>>();
         keys.sort();
         for key in keys {
-            if !self.schema_keys.contains(key) {
+            if !self.schema_keys_set.contains(key) {
+                self.schema_keys_set.insert(key.clone());
                 self.schema_keys.push(key.clone());
             }
         }
@@ -135,7 +138,7 @@ pub fn write_parquet_atomic(frame: &DataFrame, output_path: impl AsRef<Path>) ->
         fs::create_dir_all(parent)?;
     }
 
-    let tmp_path = tmp_path_for(output_path);
+    let tmp_path = crate::tmp_path_for(output_path, "output.parquet");
     if tmp_path.exists() {
         fs::remove_file(&tmp_path)?;
     }
@@ -162,15 +165,6 @@ pub fn read_parquet(path: impl AsRef<Path>) -> Result<DataFrame> {
         .map_err(|e| CoreError::TransformationError(e.to_string()))
 }
 
-fn tmp_path_for(output_path: &Path) -> PathBuf {
-    let mut name = output_path
-        .file_name()
-        .map(|file_name| file_name.to_os_string())
-        .unwrap_or_else(|| "output.parquet".into());
-    name.push(".tmp");
-    output_path.with_file_name(name)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -192,6 +186,30 @@ mod tests {
         ];
 
         validate_schema(&frame, &expected).unwrap();
+    }
+
+    #[test]
+    fn expected_column_instantiation() {
+        let col = ExpectedColumn::new("age", DataType::Int32);
+        assert_eq!(col.name, "age");
+        assert_eq!(col.dtype, DataType::Int32);
+
+        let string_name = String::from("salary");
+        let col2 = ExpectedColumn::new(string_name, DataType::Float64);
+        assert_eq!(col2.name, "salary");
+        assert_eq!(col2.dtype, DataType::Float64);
+    }
+
+    #[test]
+    fn expected_column_equality() {
+        let col1 = ExpectedColumn::new("id", DataType::Int64);
+        let col2 = ExpectedColumn::new("id", DataType::Int64);
+        let col3 = ExpectedColumn::new("name", DataType::Int64);
+        let col4 = ExpectedColumn::new("id", DataType::String);
+
+        assert_eq!(col1, col2);
+        assert_ne!(col1, col3);
+        assert_ne!(col1, col4);
     }
 
     #[test]
