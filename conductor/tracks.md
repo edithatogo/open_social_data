@@ -74,10 +74,10 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ## [x] Track 12: SOTA project hardening and documentation platform (archived)
 *Link: [./conductor/tracks/archived/sota_project_hardening_20260625/](./conductor/tracks/archived/sota_project_hardening_20260625/)*
-- [ ] Add conservative Renovate dependency automation
-- [ ] Scaffold Astro 7/Starlight documentation
-- [ ] Review optional Rust crate features and CLI reference generation
-- [ ] Add CI, security, coverage, parser benchmark/fuzz, SBOM, and release dry-run gates
+- [x] Add conservative Renovate dependency automation
+- [x] Scaffold Astro/Starlight documentation
+- [x] Review optional Rust crate features and CLI reference generation
+- [x] Add CI, security, coverage, parser benchmark/fuzz, SBOM, and release dry-run gates
 
 ---
 
@@ -87,9 +87,23 @@ This file tracks all major tracks for the project. Each track has its own detail
 - [x] Support New Zealand Gazette as the first curated DigitalNZ-backed dataset.
 - [x] Document when to use standalone `dnz` versus `open-social-data-cli fetch digitalnz ...`.
 
-## [~] Track 14: Data.gov.au provider
+## [x] Track 14: Data.gov.au provider
 *Link: [./conductor/tracks/data_gov_au_provider_20260711/](./conductor/tracks/data_gov_au_provider_20260711/)*
 - [x] Add a CKAN-backed `data_gov_au` provider for official aggregate FOI statistics.
 - [x] Discover and fetch the current CSV resource from package metadata.
 - [x] Register the provider and document CLI usage.
-- [ ] Complete Cargo quality gates after the local linker is repaired.
+- [x] Complete Cargo quality gates after the local linker is repaired.
+
+## [x] Track 15: Stats NZ Meshblock 2026 hosted archive (archived)
+*Link: [./archive/stats_nz_meshblock_archive_20260802/index.md](./archive/stats_nz_meshblock_archive_20260802/index.md)*
+- [x] Implement fail-closed ArcGIS capture and hermetic contract tests.
+- [x] Add GitHub Actions and Hugging Face publication contracts.
+- [x] Execute and verify the full hosted packet, receipt and downstream evidence.
+- [x] Complete agent-panel qualification and archive the track.
+
+## [~] Track 16: Stats NZ population exact-edition hosted archive
+*Link: [./conductor/tracks/stats_nz_population_archive_20260802/](./conductor/tracks/stats_nz_population_archive_20260802/)*
+- [x] Freeze the public 30 June 2025 provisional workbook identity and SHA-256.
+- [x] Implement and merge the fail-closed GitHub Actions acquisition route.
+- [x] Publish and verify the immutable Hugging Face packet and hosted receipt.
+- [ ] Complete agent-panel qualification and archive the track.
