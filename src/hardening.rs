@@ -246,7 +246,10 @@ mod tests {
     #[test]
     fn build_http_client_succeeds() {
         let client_result = build_http_client();
-        assert!(client_result.is_ok(), "build_http_client should successfully construct a reqwest::Client");
+        assert!(
+            client_result.is_ok(),
+            "build_http_client should successfully construct a reqwest::Client"
+        );
     }
 
     #[tokio::test]

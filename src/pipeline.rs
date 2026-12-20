@@ -188,7 +188,6 @@ mod tests {
         validate_schema(&frame, &expected).unwrap();
     }
 
-
     #[test]
     fn expected_column_instantiation() {
         let col = ExpectedColumn::new("age", DataType::Int32);
