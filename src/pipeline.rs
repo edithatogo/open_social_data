@@ -4,7 +4,7 @@
 //! from raw data, [`validate_schema`] for runtime schema checks, and
 //! [`write_parquet_atomic`] for crash-safe Parquet file writes.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::path::Path;
 use tempfile::NamedTempFile;
@@ -35,6 +35,7 @@ impl RawRecord {
 pub struct RecordBatchBuilder {
     records: Vec<RawRecord>,
     schema_keys: Vec<String>,
+    schema_keys_set: HashSet<String>,
 }
 
 impl RecordBatchBuilder {
@@ -42,6 +43,7 @@ impl RecordBatchBuilder {
         Self {
             records: Vec::new(),
             schema_keys: Vec::new(),
+            schema_keys_set: HashSet::new(),
         }
     }
 
@@ -49,7 +51,8 @@ impl RecordBatchBuilder {
         let mut keys = record.fields.keys().collect::<Vec<_>>();
         keys.sort();
         for key in keys {
-            if !self.schema_keys.contains(key) {
+            if !self.schema_keys_set.contains(key) {
+                self.schema_keys_set.insert(key.clone());
                 self.schema_keys.push(key.clone());
             }
         }
@@ -137,9 +140,13 @@ pub fn write_parquet_atomic(frame: &DataFrame, output_path: impl AsRef<Path>) ->
     }
 
     let mut temp = if let Some(parent) = output_path.parent() {
-        NamedTempFile::new_in(parent)?
+        if parent.as_os_str().is_empty() {
+            NamedTempFile::new_in(".")?
+        } else {
+            NamedTempFile::new_in(parent)?
+        }
     } else {
-        tempfile::NamedTempFile::new()?
+        NamedTempFile::new()?
     };
     let mut frame = frame.clone();
     ParquetWriter::new(&mut temp)
@@ -178,6 +185,30 @@ mod tests {
         ];
 
         validate_schema(&frame, &expected).unwrap();
+    }
+
+    #[test]
+    fn expected_column_instantiation() {
+        let col = ExpectedColumn::new("age", DataType::Int32);
+        assert_eq!(col.name, "age");
+        assert_eq!(col.dtype, DataType::Int32);
+
+        let string_name = String::from("salary");
+        let col2 = ExpectedColumn::new(string_name, DataType::Float64);
+        assert_eq!(col2.name, "salary");
+        assert_eq!(col2.dtype, DataType::Float64);
+    }
+
+    #[test]
+    fn expected_column_equality() {
+        let col1 = ExpectedColumn::new("id", DataType::Int64);
+        let col2 = ExpectedColumn::new("id", DataType::Int64);
+        let col3 = ExpectedColumn::new("name", DataType::Int64);
+        let col4 = ExpectedColumn::new("id", DataType::String);
+
+        assert_eq!(col1, col2);
+        assert_ne!(col1, col3);
+        assert_ne!(col1, col4);
     }
 
     #[test]

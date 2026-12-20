@@ -118,7 +118,11 @@ impl QualityReport {
         }
 
         let mut temp = if let Some(parent) = path.parent() {
-            NamedTempFile::new_in(parent)?
+            if parent.as_os_str().is_empty() {
+                NamedTempFile::new_in(".")?
+            } else {
+                NamedTempFile::new_in(parent)?
+            }
         } else {
             NamedTempFile::new()?
         };
