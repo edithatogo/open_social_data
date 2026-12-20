@@ -264,6 +264,22 @@ mod tests {
     }
 
     #[test]
+    fn test_report_has_errors_when_empty() {
+        let report = CatalogSyncReport::default();
+        assert!(!report.has_errors());
+    }
+
+    #[test]
+    fn test_report_has_errors_when_not_empty() {
+        let mut report = CatalogSyncReport::default();
+        report.errors.push(CatalogSyncError {
+            provider: "test".to_string(),
+            message: "test error".to_string(),
+        });
+        assert!(report.has_errors());
+    }
+
+    #[test]
     fn error_summary_formats_errors_correctly() {
         let empty_report = CatalogSyncReport::default();
         assert_eq!(empty_report.error_summary(), "");
