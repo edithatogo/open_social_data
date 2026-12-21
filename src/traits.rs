@@ -162,6 +162,7 @@ mod tests {
         let metadata = ConditionalRequestMetadata::default();
         let options = FetchOptions::new(metadata.clone());
         assert_eq!(options.conditional, metadata);
+    }
 
     use polars::prelude::*;
 
