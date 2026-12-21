@@ -7,6 +7,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::path::Path;
+use tempfile::NamedTempFile;
 
 use polars::prelude::*;
 
@@ -138,22 +139,20 @@ pub fn write_parquet_atomic(frame: &DataFrame, output_path: impl AsRef<Path>) ->
         fs::create_dir_all(parent)?;
     }
 
-    let tmp_path = crate::tmp_path_for(output_path, "output.parquet");
-    if tmp_path.exists() {
-        fs::remove_file(&tmp_path)?;
-    }
-
-    let mut file = File::create(&tmp_path)?;
+    let mut temp = if let Some(parent) = output_path.parent() {
+        if parent.as_os_str().is_empty() {
+            NamedTempFile::new_in(".")?
+        } else {
+            NamedTempFile::new_in(parent)?
+        }
+    } else {
+        NamedTempFile::new()?
+    };
     let mut frame = frame.clone();
-    ParquetWriter::new(&mut file)
+    ParquetWriter::new(&mut temp)
         .finish(&mut frame)
         .map_err(|error| CoreError::TransformationError(error.to_string()))?;
-    drop(file);
-
-    if output_path.exists() {
-        fs::remove_file(output_path)?;
-    }
-    fs::rename(&tmp_path, output_path)?;
+    temp.persist(output_path).map_err(std::io::Error::other)?;
     Ok(())
 }
 
