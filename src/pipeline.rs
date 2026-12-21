@@ -250,7 +250,10 @@ mod tests {
         let out_path = tmp.join("nested_dir").join("output.parquet");
 
         write_parquet_atomic(&frame, &out_path).unwrap();
-        assert!(out_path.exists(), "output file should exist in nested directory");
+        assert!(
+            out_path.exists(),
+            "output file should exist in nested directory"
+        );
         assert!(
             out_path.parent().unwrap().exists(),
             "parent directory should have been created"
