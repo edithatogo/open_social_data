@@ -9,12 +9,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import logging
 import shutil
 import subprocess
 import sys
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
+import urllib.error
+import urllib.request
 
 PACK = Path(__file__).resolve().parents[1]
 ROOT = Path(__file__).resolve().parents[4]
@@ -99,7 +102,10 @@ def validate_pack(pack: Path = PACK) -> list[str]:
     layers = manifest.get("layers", {})
     if set(layers) != {"bronze", "silver", "gold", "platinum"}:
         errors.append("Exactly four named medallion layers are required")
-    if manifest.get("empirical_rows_ingested") == 0:
+    rows_ingested = manifest.get("empirical_rows_ingested")
+    if not isinstance(rows_ingested, int) or isinstance(rows_ingested, bool) or rows_ingested < 0:
+        errors.append("empirical_rows_ingested must be a non-negative integer")
+    elif rows_ingested == 0:
         if any(layer.get("status") != "blocked" for layer in layers.values()):
             errors.append("No empirical observations: data layers cannot be qualified")
     if manifest.get("publication", {}).get("enabled") is True:
@@ -108,6 +114,45 @@ def validate_pack(pack: Path = PACK) -> list[str]:
     if manifest.get("publication", {}).get("new_repository") is not False:
         errors.append("Reuse existing repositories")
     return errors
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def resolve_allowed_url(url: str, max_hops: int = 5) -> str:
+    """Validate every redirect hop against the host allowlist before invoking the archiver."""
+    current = checked_url(url)
+    opener = urllib.request.build_opener(_NoRedirectHandler())
+    for _ in range(max_hops + 1):
+        req = urllib.request.Request(current, method="HEAD")
+        try:
+            with opener.open(req, timeout=30) as response:
+                return checked_url(response.geturl())
+        except urllib.error.HTTPError as err:
+            if err.code in (301, 302, 303, 307, 308):
+                location = err.headers.get("Location") if err.headers else None
+                if not location:
+                    raise ValueError(f"Redirect response ({err.code}) missing Location header") from err
+                current = checked_url(urljoin(current, location))
+                continue
+            if err.code in (403, 405):
+                return current
+            raise
+    raise ValueError("Too many redirects while validating acquisition URL")
+
+
+def configure_logging(pack: Path = PACK) -> logging.Logger:
+    logger = logging.getLogger("international_youth_suicide.access")
+    if not logger.handlers:
+        log_dir = pack / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        handler = logging.FileHandler(log_dir / "access.log", encoding="utf-8")
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+    return logger
 
 
 def acquire(receipt_path: Path, output: Path, root: Path = ROOT) -> Path:
@@ -121,9 +166,10 @@ def acquire(receipt_path: Path, output: Path, root: Path = ROOT) -> Path:
     archiver = root / "scripts/archive_public_url.py"
     if not archiver.is_file():
         raise ValueError("Existing shared archive_public_url.py is required")
+    validated_payload_url = resolve_allowed_url(receipt["payload_url"])
     subprocess.run(
         [sys.executable, str(archiver), "--source-id", SOURCE_ID,
-         "--url", receipt["payload_url"], "--terms-url", receipt["terms_url"],
+         "--url", validated_payload_url, "--terms-url", receipt["terms_url"],
          "--output", str(target)], check=True, timeout=150,
     )
     packet = read_object(target / "manifest.json")
@@ -178,8 +224,12 @@ def main() -> int:
             print(json.dumps({"ok": not errors, "errors": errors}, indent=2))
             return int(bool(errors))
         else:
-            print(acquire(args.rights_receipt, args.output))
+            logger = configure_logging()
+            captured = acquire(args.rights_receipt, args.output)
+            logger.info("Acquired packet: %s", captured)
+            print(captured)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
+        configure_logging().error("Blocked: %s", error)
         print(f"Blocked: {error}", file=sys.stderr)
         return 1
     return 0
