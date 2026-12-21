@@ -49,4 +49,3 @@ pub use quality::*;
 pub use registry::*;
 pub use sqlite_catalog::*;
 pub use traits::*;
-pub(crate) use utils::*;
