@@ -144,7 +144,10 @@ class YouthSuicideContracts(unittest.TestCase):
     def test_successful_capture_preserves_rights_and_shared_manifest(self) -> None:
         self.prepare_archiver()
         target = self.base / ".open-social-data/youth-suicide/bronze/mock"
-        with patch.object(ACCESS.subprocess, "run", side_effect=lambda *a, **k: self.fake_capture(target)) as run:
+        with (
+            patch.object(ACCESS, "resolve_allowed_url", side_effect=ACCESS.checked_url),
+            patch.object(ACCESS.subprocess, "run", side_effect=lambda *a, **k: self.fake_capture(target)) as run,
+        ):
             self.assertEqual(ACCESS.acquire(self.receipt(), target, root=self.base), target)
             run.assert_called_once()
         qualification = ACCESS.read_object(target / "qualification.json")
@@ -165,7 +168,10 @@ class YouthSuicideContracts(unittest.TestCase):
         for index, changes in enumerate(cases):
             target = self.base / f".open-social-data/youth-suicide/bronze/bad-{index}"
             with self.subTest(index=index):
-                with patch.object(ACCESS.subprocess, "run", side_effect=lambda *a, **k: self.fake_capture(target, **changes)):
+                with (
+                    patch.object(ACCESS, "resolve_allowed_url", side_effect=ACCESS.checked_url),
+                    patch.object(ACCESS.subprocess, "run", side_effect=lambda *a, **k: self.fake_capture(target, **changes)),
+                ):
                     with self.assertRaises(ValueError):
                         ACCESS.acquire(self.receipt(), target, root=self.base)
                 self.assertFalse((target / "qualification.json").exists())
