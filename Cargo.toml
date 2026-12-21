@@ -7,7 +7,6 @@ keywords = ["open-data", "statistics", "abs", "stats-nz", "parquet"]
 categories = ["command-line-utilities", "database"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/open-social-data/open-social-data-core"
-homepage = "https://github.com/open-social-data/open-social-data-core"
 readme = "README.md"
 
 [[bin]]
