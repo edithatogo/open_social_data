@@ -34,6 +34,7 @@ pub mod quality;
 pub mod registry;
 pub mod sqlite_catalog;
 pub mod traits;
+pub mod utils;
 
 // Re-export core types for convenience
 pub use catalog::*;
