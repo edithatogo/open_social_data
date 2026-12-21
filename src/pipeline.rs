@@ -4,9 +4,10 @@
 //! from raw data, [`validate_schema`] for runtime schema checks, and
 //! [`write_parquet_atomic`] for crash-safe Parquet file writes.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
-use std::path::{Path, PathBuf};
+use std::path::Path;
+use tempfile::NamedTempFile;
 
 use polars::prelude::*;
 
@@ -34,6 +35,7 @@ impl RawRecord {
 pub struct RecordBatchBuilder {
     records: Vec<RawRecord>,
     schema_keys: Vec<String>,
+    schema_keys_set: HashSet<String>,
 }
 
 impl RecordBatchBuilder {
@@ -41,6 +43,7 @@ impl RecordBatchBuilder {
         Self {
             records: Vec::new(),
             schema_keys: Vec::new(),
+            schema_keys_set: HashSet::new(),
         }
     }
 
@@ -48,7 +51,8 @@ impl RecordBatchBuilder {
         let mut keys = record.fields.keys().collect::<Vec<_>>();
         keys.sort();
         for key in keys {
-            if !self.schema_keys.contains(key) {
+            if !self.schema_keys_set.contains(key) {
+                self.schema_keys_set.insert(key.clone());
                 self.schema_keys.push(key.clone());
             }
         }
@@ -135,22 +139,20 @@ pub fn write_parquet_atomic(frame: &DataFrame, output_path: impl AsRef<Path>) ->
         fs::create_dir_all(parent)?;
     }
 
-    let tmp_path = tmp_path_for(output_path);
-    if tmp_path.exists() {
-        fs::remove_file(&tmp_path)?;
-    }
-
-    let mut file = File::create(&tmp_path)?;
+    let mut temp = if let Some(parent) = output_path.parent() {
+        if parent.as_os_str().is_empty() {
+            NamedTempFile::new_in(".")?
+        } else {
+            NamedTempFile::new_in(parent)?
+        }
+    } else {
+        NamedTempFile::new()?
+    };
     let mut frame = frame.clone();
-    ParquetWriter::new(&mut file)
+    ParquetWriter::new(&mut temp)
         .finish(&mut frame)
         .map_err(|error| CoreError::TransformationError(error.to_string()))?;
-    drop(file);
-
-    if output_path.exists() {
-        fs::remove_file(output_path)?;
-    }
-    fs::rename(&tmp_path, output_path)?;
+    temp.persist(output_path).map_err(std::io::Error::other)?;
     Ok(())
 }
 
@@ -162,18 +164,36 @@ pub fn read_parquet(path: impl AsRef<Path>) -> Result<DataFrame> {
         .map_err(|e| CoreError::TransformationError(e.to_string()))
 }
 
-fn tmp_path_for(output_path: &Path) -> PathBuf {
-    let mut name = output_path
-        .file_name()
-        .map(|file_name| file_name.to_os_string())
-        .unwrap_or_else(|| "output.parquet".into());
-    name.push(".tmp");
-    output_path.with_file_name(name)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rejects_type_mismatch() {
+        let frame = DataFrame::new(
+            1,
+            vec![
+                Series::new("id".into(), &[1_i64]).into(),
+                Series::new("name".into(), &[1_i64]).into(),
+            ],
+        )
+        .unwrap();
+
+        let expected = vec![
+            ExpectedColumn::new("id", DataType::Int64),
+            ExpectedColumn::new("name", DataType::String),
+        ];
+
+        let result = validate_schema(&frame, &expected);
+        assert!(result.is_err());
+
+        if let Err(CoreError::TransformationError(msg)) = result {
+            assert!(msg.contains("has type"));
+            assert!(msg.contains("expected"));
+        } else {
+            panic!("Expected TransformationError with a specific message");
+        }
+    }
 
     #[test]
     fn validates_exact_schema() {
@@ -192,6 +212,30 @@ mod tests {
         ];
 
         validate_schema(&frame, &expected).unwrap();
+    }
+
+    #[test]
+    fn expected_column_instantiation() {
+        let col = ExpectedColumn::new("age", DataType::Int32);
+        assert_eq!(col.name, "age");
+        assert_eq!(col.dtype, DataType::Int32);
+
+        let string_name = String::from("salary");
+        let col2 = ExpectedColumn::new(string_name, DataType::Float64);
+        assert_eq!(col2.name, "salary");
+        assert_eq!(col2.dtype, DataType::Float64);
+    }
+
+    #[test]
+    fn expected_column_equality() {
+        let col1 = ExpectedColumn::new("id", DataType::Int64);
+        let col2 = ExpectedColumn::new("id", DataType::Int64);
+        let col3 = ExpectedColumn::new("name", DataType::Int64);
+        let col4 = ExpectedColumn::new("id", DataType::String);
+
+        assert_eq!(col1, col2);
+        assert_ne!(col1, col3);
+        assert_ne!(col1, col4);
     }
 
     #[test]
@@ -218,6 +262,28 @@ mod tests {
         assert!(
             !out_path.with_extension("parquet.tmp").exists(),
             "tmp file should be cleaned up"
+        );
+
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn parquet_atomic_write_creates_parent_directory() {
+        let frame =
+            DataFrame::new(3, vec![Series::new("x".into(), &[1_i64, 2, 3]).into()]).unwrap();
+
+        let tmp = std::env::temp_dir().join(format!("test_atomic_nested_{}", std::process::id()));
+        // Create a path with a nested subdirectory that doesn't exist yet
+        let out_path = tmp.join("nested_dir").join("output.parquet");
+
+        write_parquet_atomic(&frame, &out_path).unwrap();
+        assert!(
+            out_path.exists(),
+            "output file should exist in nested directory"
+        );
+        assert!(
+            out_path.parent().unwrap().exists(),
+            "parent directory should have been created"
         );
 
         let _ = std::fs::remove_dir_all(&tmp);

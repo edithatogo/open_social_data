@@ -123,8 +123,6 @@ mod tests {
     use crate::mock::MockProvider;
     use crate::models::{Catalog, ProviderMetadata};
     use crate::traits::{DatasetProvider, FetchOptions, FetchResult};
-    use std::path::PathBuf;
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     struct FailingProvider;
 
@@ -210,13 +208,13 @@ mod tests {
         let mut registry = ProviderRegistry::new();
         registry.register(MockProvider);
         registry.register(FailingProvider);
-        let path = unique_catalog_path("partial-success");
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().join("partial-success.json");
 
         let report = sync_catalog_path_from_registry(&path, &registry, None, "123")
             .await
             .unwrap();
         let saved = LocalCatalog::load(&path).unwrap();
-        let _ = std::fs::remove_file(&path);
 
         assert!(report.partial_success);
         assert_eq!(saved.len(), 2);
@@ -228,38 +226,68 @@ mod tests {
         let mut registry = ProviderRegistry::new();
         registry.register(MockProvider);
         registry.register(FailingProvider);
-        let path = unique_sqlite_catalog_path("partial-success");
+        let temp_dir = tempfile::tempdir().unwrap();
+        let path = temp_dir.path().join("partial-success.sqlite");
 
         let report = sync_sqlite_catalog_path_from_registry(&path, &registry, None, "123")
             .await
             .unwrap();
         let saved = SqliteCatalog::open(&path).unwrap().load().unwrap();
-        let _ = std::fs::remove_file(&path);
 
         assert!(report.partial_success);
         assert_eq!(saved.len(), 2);
         assert!(saved.get("mock", "test-dataset-1").is_some());
     }
 
-    fn unique_catalog_path(name: &str) -> PathBuf {
-        let unique = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|duration| duration.as_nanos())
-            .unwrap_or_default();
-        std::env::temp_dir().join(format!(
-            "open-social-data-{name}-{}-{unique}.json",
-            std::process::id()
-        ))
+    #[test]
+    fn test_report_has_errors_when_empty() {
+        let report = CatalogSyncReport::default();
+        assert!(!report.has_errors());
     }
 
-    fn unique_sqlite_catalog_path(name: &str) -> PathBuf {
-        let unique = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|duration| duration.as_nanos())
-            .unwrap_or_default();
-        std::env::temp_dir().join(format!(
-            "open-social-data-{name}-{}-{unique}.sqlite",
-            std::process::id()
-        ))
+    #[test]
+    fn test_report_has_errors_when_not_empty() {
+        let mut report = CatalogSyncReport::default();
+        report.errors.push(CatalogSyncError {
+            provider: "test".to_string(),
+            message: "test error".to_string(),
+        });
+        assert!(report.has_errors());
+    }
+
+    #[test]
+    fn error_summary_formats_errors_correctly() {
+        let empty_report = CatalogSyncReport::default();
+        assert_eq!(empty_report.error_summary(), "");
+
+        let single_error_report = CatalogSyncReport {
+            errors: vec![CatalogSyncError {
+                provider: "provider_a".to_string(),
+                message: "network timeout".to_string(),
+            }],
+            ..Default::default()
+        };
+        assert_eq!(
+            single_error_report.error_summary(),
+            "provider_a: network timeout"
+        );
+
+        let multi_error_report = CatalogSyncReport {
+            errors: vec![
+                CatalogSyncError {
+                    provider: "provider_a".to_string(),
+                    message: "network timeout".to_string(),
+                },
+                CatalogSyncError {
+                    provider: "provider_b".to_string(),
+                    message: "access denied".to_string(),
+                },
+            ],
+            ..Default::default()
+        };
+        assert_eq!(
+            multi_error_report.error_summary(),
+            "provider_a: network timeout; provider_b: access denied"
+        );
     }
 }
