@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{BufReader, BufWriter};
 use std::path::{Path, PathBuf};
+use tempfile::NamedTempFile;
 
 use serde::{Deserialize, Serialize};
 
@@ -108,18 +109,19 @@ impl LocalCatalog {
             fs::create_dir_all(parent)?;
         }
 
-        let tmp_path = crate::tmp_path_for(path, "catalog.json");
-        if tmp_path.exists() {
-            fs::remove_file(&tmp_path)?;
-        }
-
-        let writer = BufWriter::new(File::create(&tmp_path)?);
+        let mut temp = if let Some(parent) = path.parent() {
+            if parent.as_os_str().is_empty() {
+                NamedTempFile::new_in(".")?
+            } else {
+                NamedTempFile::new_in(parent)?
+            }
+        } else {
+            NamedTempFile::new()?
+        };
+        let writer = BufWriter::new(&mut temp);
         serde_json::to_writer_pretty(writer, self)?;
 
-        if path.exists() {
-            fs::remove_file(path)?;
-        }
-        fs::rename(tmp_path, path)?;
+        temp.persist(path).map_err(std::io::Error::other)?;
         Ok(())
     }
 
