@@ -7,11 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Fixed
+- Locate the dataset candidate backlog in the archived Track 10 directory
+  when checking the medium-term roadmap.
 - Restored read-only conflict checks after CI completes. The observer runs
   from the default branch and reads no artifacts from the triggering run.
 - Corrected YAML quoting so the dataset refresh issue form can load in GitHub.
 
 ### Added
+- The owner can preview a local maintenance patch in Actions. The workflow
+  checks dataset packs, guides and source metadata before and after edits.
+  Creating a candidate branch requires an explicit opt-in.
 - Added `CITATION.cff` with citation metadata for the repository.
 - Completed Conductor Track 12 review and closeout with local GNU Rust and
   Astro/Starlight validation evidence, plus hosted CI confirmation for nextest,

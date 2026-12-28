@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATASETS = ROOT / "datasets"
 GUIDES = ROOT / "docs" / "guides"
-TRACK = ROOT / "conductor" / "tracks" / "medium_term_expansion_20260618"
+TRACK = ROOT / "conductor" / "tracks" / "archived" / "medium_term_expansion_20260618"
 REQUIRED_GUIDES = {
     "understanding-social-statistics-concepts.md",
     "interpreting-common-visualizations.md",
