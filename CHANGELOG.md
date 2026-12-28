@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Fixed
+- Restored read-only conflict checks after CI completes. The observer runs
+  from the default branch and reads no artifacts from the triggering run.
 - Corrected YAML quoting so the dataset refresh issue form can load in GitHub.
 
 ### Added
